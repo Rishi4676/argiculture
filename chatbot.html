@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Customer AI Chatbot</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #2e7d32, #66bb6a);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      width: 400px;
+      height: 550px;
+      background: white;
+      border-radius: 15px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #2e7d32;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    #chatbox {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f9f9f9;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .msg {
+      margin: 8px 0;
+      padding: 10px 15px;
+      border-radius: 20px;
+      max-width: 75%;
+      animation: fadeIn 0.3s ease-in-out;
+      word-wrap: break-word; /* Prevents long words from breaking layout */
+    }
+
+    .user {
+      background: #c8e6c9;
+      align-self: flex-end;
+    }
+
+    .bot {
+      background: #e0e0e0;
+      align-self: flex-start;
+    }
+
+    .input-area {
+      display: flex;
+      border-top: 1px solid #ddd;
+    }
+
+    input {
+      flex: 1;
+      border: none;
+      padding: 12px;
+      outline: none;
+    }
+
+    button {
+      background: #2e7d32;
+      color: white;
+      border: none;
+      padding: 0 20px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1b5e20;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">AI Assistant</div>
+
+  <div id="chatbox"></div>
+
+  <div class="input-area">
+    <input id="input" placeholder="Ask about crops, weather..." onkeydown="if(event.key === 'Enter') send()" />
+    <button onclick="send()">Send</button>
+  </div>
+</div>
+
+<script>
+function appendMessage(chatbox, text, sender) {
+  const message = document.createElement("div");
+  message.className = `msg ${sender}`;
+  message.innerText = text;
+  chatbox.appendChild(message);
+  chatbox.scrollTop = chatbox.scrollHeight;
+  return message;
+}
+
+function getApiUrl() {
+  if (window.location.origin && window.location.origin.startsWith("http")) {
+    return `${window.location.origin}/api/chat`;
+  }
+  return "http://localhost:3000/api/chat";
+}
+
+async function send() {
+  const input = document.getElementById("input");
+  const chatbox = document.getElementById("chatbox");
+
+  const userText = input.value.trim();
+  if (!userText) return;
+
+  appendMessage(chatbox, userText, "user");
+  input.value = "";
+
+  const loading = document.createElement("div");
+  loading.className = "msg bot";
+  loading.innerText = "Typing...";
+  chatbox.appendChild(loading);
+
+  try {
+    const res = await fetch(getApiUrl(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful agriculture assistant for farmers in Tamil Nadu. Answer simply."
+          },
+          {
+            role: "user",
+            content: userText
+          }
+        ]
+      })
+    });
+
+    const data = await res.json();
+    loading.remove();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Unable to reach the chatbot service.");
+    }
+
+    const reply = data?.choices?.[0]?.message?.content || "Sorry, I couldn't generate a reply right now.";
+    appendMessage(chatbox, reply, "bot");
+  } catch (error) {
+    console.error(error);
+    loading.innerText = error.message || "Error getting response ❌";
+  }
+}
+</script>
+
+</body>
+</html>
